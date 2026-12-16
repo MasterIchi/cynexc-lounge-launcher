@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cynexc Lounge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cx:#22D3EE; --wall:#0B0F14; --curtain:#141C24; --edge:rgba(244,246,248,0.12);
+    --text:#F4F6F8; --dust:#9AA4B0; --lime:#A3E635;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--wall);color:var(--text);
+    font-family:'Space Grotesk',system-ui,-apple-system,sans-serif;overflow:hidden;
+    -webkit-user-select:none;user-select:none;cursor:none}
+  #wall{position:fixed;inset:0;background:var(--wall);display:flex;align-items:center;justify-content:center}
+  #stage{position:relative;width:1920px;height:1080px;background:var(--wall);overflow:hidden;
+    transform-origin:center center;transition:filter 1200ms cubic-bezier(.4,0,.2,1)}
+  #stage.dim{filter:brightness(0.88) saturate(0.95)}
+  #stage.dim #spill{opacity:.5}
+  .vignette{position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(120% 90% at 72% 22%, #10161C 0%, rgba(0,0,0,0) 55%),
+               radial-gradient(130% 100% at 50% 6%, rgba(0,0,0,0) 46%, rgba(0,0,0,0.55) 100%)}
+  #spill{position:absolute;width:2200px;height:2200px;border-radius:50%;transform:translate(-50%,-50%);
+    left:1264px;top:451px;pointer-events:none;z-index:0;
+    background:radial-gradient(circle, rgba(34,211,238,0.16) 0%, rgba(34,211,238,0) 55%);
+    transition:left 220ms cubic-bezier(.2,.7,.2,1), top 220ms cubic-bezier(.2,.7,.2,1), background 600ms ease}
+
+  .topbar{position:absolute;left:96px;right:96px;top:54px;height:48px;display:flex;align-items:center;
+    justify-content:space-between;z-index:3}
+  .clock{display:flex;align-items:baseline;gap:18px}
+  .clock .time{font-size:40px;font-weight:500;line-height:1;font-variant-numeric:tabular-nums}
+  .clock .date{font-size:24px;font-weight:500;color:var(--dust)}
+  .status{display:flex;align-items:center;gap:26px}
+  .status .chip{display:flex;align-items:center;gap:9px;font-size:22px;font-weight:500;color:var(--dust)}
+  .status .signal{color:var(--lime)}
+  .badge{min-width:22px;height:22px;padding:0 6px;border-radius:999px;display:inline-flex;align-items:center;
+    justify-content:center;font-size:14px;font-weight:600;color:var(--wall);background:var(--cx)}
+
+  .playbill{position:absolute;left:96px;top:136px;width:560px;height:600px;display:flex;flex-direction:column;
+    justify-content:center;gap:18px;z-index:2}
+  .eyebrow{display:flex;align-items:center;gap:12px;font-size:24px;font-weight:500;color:var(--dust)}
+  .eyebrow .dot{width:12px;height:12px;border-radius:50%;background:var(--cx);box-shadow:0 0 16px var(--cx)}
+  .title{font-size:72px;font-weight:600;line-height:1.05;letter-spacing:-0.02em;margin:0;color:var(--text)}
+  .meta{font-size:24px;font-weight:500;color:var(--dust)}
+  .synopsis{font-size:26px;font-weight:400;line-height:1.35;color:var(--dust);max-width:560px}
+  .actions{display:flex;align-items:center;gap:16px;margin-top:12px}
+  .btn{display:inline-flex;align-items:center;gap:12px;height:56px;padding:0 32px;border-radius:28px;border:0;
+    cursor:pointer;font-family:inherit;font-size:26px;font-weight:600;transition:box-shadow 180ms ease,transform 180ms ease}
+  .btn-primary{background:var(--cx);color:var(--wall)}
+  .btn-secondary{background:var(--curtain);border:1px solid var(--edge);color:var(--text)}
+
+  .art{position:absolute;left:704px;top:136px;width:1120px;height:600px;border-radius:20px;overflow:hidden;
+    z-index:1;border:1px solid var(--edge);transition:filter 600ms ease,box-shadow 600ms ease}
+  .art .scrim-l{position:absolute;inset:0;background:linear-gradient(90deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0) 46%)}
+  .art .scrim-b{position:absolute;inset:0;background:linear-gradient(0deg, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0) 38%)}
+  .art .tag{position:absolute;left:28px;top:24px;font-size:20px;font-weight:500;color:rgba(244,246,248,0.82)}
+  .art .mark{position:absolute;right:40px;bottom:36px;font-size:120px;font-weight:700;letter-spacing:-0.04em;
+    color:rgba(255,255,255,0.10)}
+
+  .rowhead{position:absolute;left:96px;top:772px;font-size:26px;font-weight:600;color:var(--text);z-index:2}
+  .strip{position:absolute;left:96px;top:812px;right:96px;display:flex;gap:20px;z-index:2;overflow:hidden}
+  .tile{position:relative;flex:0 0 auto;width:198px;height:124px;border-radius:16px;cursor:pointer;padding:0;font-family:inherit;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;
+    background:linear-gradient(160deg, rgba(244,246,248,0.07) 0%, rgba(244,246,248,0.02) 55%, var(--curtain) 100%);
+    border:1px solid var(--edge);
+    transition:transform 180ms cubic-bezier(.2,.7,.2,1),box-shadow 180ms ease,filter 220ms ease,border-color 180ms ease}
+  .tile .icon{width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;overflow:hidden;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.25),0 6px 14px rgba(0,0,0,0.4)}
+  .tile .icon img{width:56px;height:56px;object-fit:cover;display:block}
+  .tile .name{font-size:22px;font-weight:600;color:var(--text);white-space:nowrap;max-width:174px;overflow:hidden;text-overflow:ellipsis}
+
+  .cx-credit{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;justify-content:center;align-items:center;
+    gap:6px;padding:14px 16px 16px;font-size:13px;color:var(--text);opacity:.72}
+  .cx{display:inline-flex;align-items:center;gap:6px}
+  .cx-word{font-family:'Space Grotesk',system-ui,sans-serif;font-weight:600;letter-spacing:-.03em;line-height:1}
+  .cx .cx-word{font-size:16px}
+
+  .cx-loader{position:fixed;inset:0;z-index:100;background:var(--wall);color:var(--text);display:flex;
+    flex-direction:column;align-items:center;justify-content:center;gap:28px;transition:opacity .4s}
+  .cx-loader.done{opacity:0;pointer-events:none}
+  .cx-big{font-size:56px;animation:cx-rise .9s ease-out both .2s}
+  .cx-track{width:240px;height:4px;border-radius:2px;background:rgba(244,246,248,.1);overflow:hidden}
+  .cx-fill{width:40%;height:100%;border-radius:2px;background:var(--cx);animation:cx-bar 1.4s cubic-bezier(.5,0,.5,1) infinite}
+  @keyframes cx-spin{to{transform:rotate(360deg)}}
+  @keyframes cx-pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.55);opacity:.55}}
+  @keyframes cx-glow{0%,100%{opacity:.25;transform:scale(1)}50%{opacity:0;transform:scale(2.4)}}
+  @keyframes cx-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  @keyframes cx-blink{0%,45%,100%{opacity:1}55%,90%{opacity:.35}}
+  @keyframes cx-bar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+  .cx-orbit{transform-origin:32px 32px;animation:cx-spin 1.6s cubic-bezier(.6,.1,.4,.9) infinite}
+  .cx-core{transform-origin:32px 32px;animation:cx-pulse 1.6s ease-in-out infinite}
+  .cx-halo{transform-origin:55px 32px;animation:cx-glow 1.6s ease-out infinite}
+  .cx-x{color:var(--cx);animation:cx-blink 1.6s steps(1) infinite}
+  @media (prefers-reduced-motion:reduce){
+    .cx-orbit,.cx-core,.cx-halo,.cx-x,.cx-fill{animation-duration:6s}
+    #stage,#spill,.tile,.art,.btn{transition:none}
+  }
+</style>
+</head>
+<body>
+
+<div id="cx-loader" class="cx-loader" role="status" aria-label="Loading">
+  <svg width="120" height="120" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="none" stroke="currentColor" stroke-opacity="0.12" stroke-width="7"/><g class="cx-orbit"><path d="M48.85 17.86 A22 22 0 1 0 48.85 46.14" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><circle class="cx-halo" cx="55" cy="32" r="5" fill="var(--cx)"/><circle cx="55" cy="32" r="5" fill="var(--cx)"/></g><circle class="cx-core" cx="32" cy="32" r="4" fill="currentColor"/></svg>
+  <div class="cx-word cx-big">cyne<span class="cx-x">x</span>c</div>
+  <div class="cx-track"><div class="cx-fill"></div></div>
+</div>
+
+<div id="wall">
+  <div id="stage" aria-label="cynexc Lounge home">
+    <div id="spill"></div>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <div class="topbar">
+      <div class="clock">
+        <span class="time" id="clock">9:41</span>
+        <span class="date" id="date">&nbsp;</span>
+      </div>
+      <div class="status">
+        <span class="chip" aria-label="notifications">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path></svg>
+          <span class="badge">2</span>
+        </span>
+        <span class="chip signal">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19h.01"></path></svg>
+          <span>Connected</span>
+        </span>
+      </div>
+    </div>
+
+    <div class="playbill">
+      <div class="eyebrow"><span class="dot"></span><span>Because you watched [Title]</span></div>
+      <h1 class="title">[Featured title]</h1>
+      <div class="meta">[Year]  ·  [Director]  ·  [Runtime]</div>
+      <div class="synopsis">[One line that says what the feature is about.]</div>
+      <div class="actions">
+        <button class="btn btn-primary" id="continue" type="button" aria-label="Continue">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5v14l12-7z"></path></svg>
+          <span>Continue</span>
+        </button>
+        <button class="btn btn-secondary" type="button" aria-label="More info"><span>More info</span></button>
+      </div>
+    </div>
+
+    <div class="art" id="art">
+      <div class="scrim-l" aria-hidden="true"></div>
+      <div class="scrim-b" aria-hidden="true"></div>
+      <div class="mark" aria-hidden="true">cyne<span style="color:var(--cx)">x</span>c</div>
+      <div class="tag">[Featured artwork]</div>
+    </div>
+
+    <div class="rowhead">Your apps</div>
+    <div class="strip" id="strip" role="list" aria-label="Your apps"></div>
+  </div>
+</div>
+
+<footer class="cx-credit">Developed by
+  <span class="cx" aria-label="cynexc"><svg width="18" height="18" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="none" stroke="currentColor" stroke-opacity="0.12" stroke-width="7"/><g class="cx-orbit"><path d="M48.85 17.86 A22 22 0 1 0 48.85 46.14" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><circle class="cx-halo" cx="55" cy="32" r="5" fill="var(--cx)"/><circle cx="55" cy="32" r="5" fill="var(--cx)"/></g><circle class="cx-core" cx="32" cy="32" r="4" fill="currentColor"/></svg><b class="cx-word">cyne<span class="cx-x">x</span>c</b></span>
+</footer>
+
+<script>
+(function(){
+  var t0 = Date.now();
+  window.cxReady = function(){
+    setTimeout(function(){
+      var l = document.getElementById('cx-loader');
+      if(!l) return; l.classList.add('done');
+      setTimeout(function(){ if(l.parentNode) l.parentNode.removeChild(l); }, 500);
+    }, Math.max(0, 900 - (Date.now() - t0)));
+  };
+
+  var stage = document.getElementById('stage');
+  function fit(){
+    var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    stage.style.transform = 'scale(' + s + ')';
+  }
+  window.addEventListener('resize', fit); fit();
+
+  function pad(n){ return n < 10 ? '0' + n : '' + n; }
+  function tick(){
+    var d = new Date();
+    document.getElementById('clock').textContent = d.getHours() + ':' + pad(d.getMinutes());
+    var days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    var months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    document.getElementById('date').textContent = days[d.getDay()] + ', ' + d.getDate() + ' ' + months[d.getMonth()];
+  }
+  tick(); setInterval(tick, 10000);
+
+  function rgba(hex, a){
+    var n = parseInt(hex.slice(1), 16);
+    return 'rgba(' + ((n>>16)&255) + ',' + ((n>>8)&255) + ',' + (n&255) + ',' + a + ')';
+  }
+
+  // Known packages → cynexc accent colour + glyph. Real label/icon come from the device.
+  var PKG_META = {
+    'com.google.android.youtube.tv':          {color:'#FF4D4D', d:'M3 7.5a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z', d2:'M10 9v6l5-3z'},
+    'com.netflix.ninja':                      {color:'#E4594C', d:'M4 4h16v16H4z', d2:'M8 4v16M16 4v16M4 9h4M4 15h4M16 9h4M16 15h4'},
+    'com.amazon.amazonvideo.livingroom':      {color:'#38BDF8', d:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z', d2:'M10 8.5v7l6-3.5z'},
+    'com.google.android.apps.youtube.music':  {color:'#F472B6', d:'M9 18V6l10-2v12', d2:'M9 18a3 3 0 1 1-6 0a3 3 0 1 1 6 0zM19 16a3 3 0 1 1-6 0a3 3 0 1 1 6 0z'},
+    'com.disney.disneyplus':                  {color:'#6E7CF0', d:'M12 3l2.6 5.6L20 9.5l-4 4 1 5.5-5-2.8-5 2.8 1-5.5-4-4 5.4-.9z', d2:''},
+    'org.jellyfin.androidtv':                 {color:'#A78BFA', d:'M4 5h16v5H4zM4 14h16v5H4z', d2:'M7.5 7.5h.01M7.5 16.5h.01'},
+    'org.localsend.localsend_app':            {color:'#2DD4A7', d:'M21 3L10 14', d2:'M21 3l-7 18-4-7-7-4z'}
+  };
+  var PALETTE = ['#22D3EE','#A3E635','#F59E0B','#A78BFA','#F472B6','#38BDF8','#FF4D4D','#2DD4A7'];
+  var GENERIC = {d:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', d2:''};
+  var SETTINGS = {color:'#9AA4B0', d:'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z', d2:'M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1'};
+
+  // Static fallback when there's no device bridge (e.g. opened in a browser).
+  var FALLBACK = [
+    {pkg:'com.google.android.youtube.tv', name:'YouTube'},
+    {pkg:'com.netflix.ninja', name:'Netflix'},
+    {pkg:'com.amazon.amazonvideo.livingroom', name:'Prime Video'},
+    {pkg:'com.google.android.apps.youtube.music', name:'YouTube Music'},
+    {pkg:'com.disney.disneyplus', name:'Disney+'},
+    {pkg:'org.jellyfin.androidtv', name:'Jellyfin'},
+    {pkg:'org.localsend.localsend_app', name:'LocalSend'},
+    {pkg:'__settings__', name:'Settings'}
+  ];
+
+  function loadApps(){
+    var raw = null;
+    try { if (window.Launcher && Launcher.listApps) raw = JSON.parse(Launcher.listApps()); } catch(e){ raw = null; }
+    var src = (raw && raw.length) ? raw : FALLBACK;
+    return src.map(function(a, i){
+      var meta = PKG_META[a.pkg] || (a.pkg === '__settings__' ? SETTINGS : null) || GENERIC;
+      var color = meta.color || PALETTE[i % PALETTE.length];
+      return {
+        pkg: a.pkg, name: a.name || a.label || a.pkg,
+        icon: a.icon || null,                 // base64 data URI from the device, if any
+        color: color, d: meta.d, d2: meta.d2 || ''
+      };
+    });
+  }
+
+  var apps = loadApps();
+  var ART_LIGHT = '#22D3EE';
+
+  var strip = document.getElementById('strip');
+  apps.forEach(function(a, i){
+    var b = document.createElement('button');
+    b.className = 'tile'; b.type = 'button';
+    b.setAttribute('role','listitem'); b.setAttribute('aria-label', a.name); b.dataset.i = i;
+    var iconInner = a.icon
+      ? '<img src="' + a.icon + '" alt="">'
+      : '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + a.d + '"></path><path d="' + a.d2 + '"></path></svg>';
+    var iconBg = a.icon ? 'var(--curtain)'
+      : 'radial-gradient(circle at 34% 28%, ' + rgba(a.color,0.95) + ' 0%, ' + rgba(a.color,0.45) + ' 58%, ' + rgba(a.color,0.14) + ' 100%)';
+    b.innerHTML = '<span class="icon" style="background:' + iconBg + '">' + iconInner + '</span>' +
+                  '<span class="name">' + a.name + '</span>';
+    b.addEventListener('click', function(){ setFocus(i + 1); open(a); });
+    strip.appendChild(b);
+  });
+
+  var art = document.getElementById('art');
+  var cont = document.getElementById('continue');
+  var tiles = Array.prototype.slice.call(document.querySelectorAll('.tile'));
+  var spill = document.getElementById('spill');
+  var centres = [{x:1264,y:436,c:ART_LIGHT}];
+  for (var i=0;i<apps.length;i++){ centres.push({x:195 + 218*i, y:874, c:apps[i].color}); }
+
+  var focus = 0;
+  function render(){
+    var onStage = (focus === 0);
+    var active = centres[focus] || centres[0];
+    art.style.filter = 'brightness(' + (onStage ? 1 : 0.70) + ')';
+    art.style.boxShadow = '0 0 32px ' + rgba(ART_LIGHT, 0.34);
+    cont.style.boxShadow = onStage
+      ? ('0 0 0 2px ' + rgba(ART_LIGHT,0.95) + ', 0 0 28px ' + rgba(ART_LIGHT,0.5))
+      : '0 10px 24px rgba(0,0,0,0.4)';
+    tiles.forEach(function(t, k){
+      var on = (focus === k + 1); var c = apps[k].color;
+      if (on){
+        t.style.transform = 'translateY(-10px) scale(1.06)';
+        t.style.filter = 'brightness(1)';
+        t.style.borderColor = rgba(c,0.6);
+        t.style.boxShadow = 'inset 0 0 0 1px ' + rgba('#F4F6F8',0.5) + ', 0 0 32px ' + rgba(c,0.42) + ', 0 20px 40px rgba(0,0,0,0.5)';
+      } else {
+        t.style.transform = 'none';
+        t.style.filter = 'brightness(' + (onStage ? 0.70 : 0.78) + ') saturate(0.9)';
+        t.style.borderColor = 'rgba(244,246,248,0.12)';
+        t.style.boxShadow = '0 12px 26px rgba(0,0,0,0.35)';
+      }
+    });
+    spill.style.left = active.x + 'px';
+    spill.style.top = active.y + 'px';
+    spill.style.background = 'radial-gradient(circle, ' + rgba(active.c,0.16) + ' 0%, ' + rgba(active.c,0) + ' 55%)';
+    // keep the focused tile in view if there are more apps than fit
+    var ft = tiles[focus-1]; if (ft && ft.scrollIntoView) ft.scrollIntoView({inline:'nearest',block:'nearest'});
+  }
+  function setFocus(i){ focus = Math.max(0, Math.min(centres.length - 1, i)); render(); wake(); }
+
+  function open(a){
+    if (!a || !a.pkg) return;
+    try {
+      if (window.Launcher && Launcher.launch) Launcher.launch(a.pkg);
+    } catch(e){}
+  }
+  cont.addEventListener('click', function(){ setFocus(0); });
+
+  window.addEventListener('keydown', function(e){
+    wake();
+    if (e.key === 'ArrowRight'){ setFocus(focus + 1); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft'){ setFocus(focus - 1); e.preventDefault(); }
+    else if (e.key === 'ArrowDown'){ if (focus === 0) setFocus(1); e.preventDefault(); }
+    else if (e.key === 'ArrowUp'){ if (focus > 0) setFocus(0); e.preventDefault(); }
+    else if (e.key === 'Enter'){
+      if (focus > 0){ open(apps[focus-1]); var t = tiles[focus-1]; if(t){ t.style.transform='translateY(-10px) scale(1.02)'; setTimeout(render,120);} }
+      else { cont.style.transform='scale(0.97)'; setTimeout(render,120); }
+      e.preventDefault();
+    }
+  });
+
+  var idle = null;
+  function wake(){ stage.classList.remove('dim'); clearTimeout(idle); idle = setTimeout(function(){ stage.classList.add('dim'); }, 20000); }
+  window.addEventListener('mousemove', wake);
+  window.addEventListener('pointerdown', wake);
+
+  render(); wake();
+  window.addEventListener('load', window.cxReady);
+  if (document.readyState === 'complete') window.cxReady();
+})();
+</script>
+</body>
+</html>
