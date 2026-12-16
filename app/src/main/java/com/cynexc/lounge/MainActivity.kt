@@ -38,8 +38,10 @@ class MainActivity : Activity() {
         with(web.settings) {
             javaScriptEnabled = true
             domStorageEnabled = true
-            loadWithOverviewMode = true
-            useWideViewPort = true
+            // Map the web viewport 1:1 to the device so the fluid CSS (100vw/100dvh)
+            // fills the screen instead of being zoomed/letterboxed.
+            loadWithOverviewMode = false
+            useWideViewPort = false
             mediaPlaybackRequiresUserGesture = false
             cacheMode = android.webkit.WebSettings.LOAD_DEFAULT
         }
